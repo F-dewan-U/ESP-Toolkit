@@ -1,0 +1,32 @@
+name: Build ESP8266 PRO Firmware
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP8266 core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp8266:esp8266@3.1.2
+      - name: Install ICMP library
+        run: |
+          mkdir -p /tmp/esp-libs
+          git clone --depth 1 https://github.com/dancol90/ESP8266Ping.git /tmp/esp-libs/ESP8266Ping
+      - name: Compile
+        run: |
+          mkdir -p /tmp/ESP_Toolkit
+          cp ESP_Toolkit.ino *.h /tmp/ESP_Toolkit/
+          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --libraries /tmp/esp-libs --output-dir output /tmp/ESP_Toolkit
+      - name: Upload BIN
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESP-Toolkit-PRO-Firmware
+          path: output/ESP_Toolkit.ino.bin
+          if-no-files-found: error
